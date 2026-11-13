@@ -1336,7 +1336,23 @@ namespace MissionPlanner.Joystick
                     {
                         if (getJoystickAxis(i) != joystickaxis.None)
                         {
-                            Interface.MAV.cs.GetType().GetField("rcoverridech" + i).SetValue(Interface.MAV.cs, pickchannel(i, JoyChannels[i].axis, JoyChannels[i].reverse, JoyChannels[i].expo));
+                            if (i == 6) // zoom
+                            {
+                                short ans = pickchannel(i, JoyChannels[i].axis, JoyChannels[i].reverse, JoyChannels[i].expo);
+
+                                // MV04 hack: catch chanel 6 (zoom) and send exact zomm commands instead of rc.
+                                const short deadZone = 30;
+                                const short mid = 1500;
+
+                                if (ans <= mid - deadZone)
+                                    CameraHandler.Instance.SetZoom(ZoomState.In);
+                                else if (ans >= mid + deadZone)
+                                    CameraHandler.Instance.SetZoom(ZoomState.Out);
+                                else
+                                    CameraHandler.Instance.SetZoom(ZoomState.Stop);
+                            }
+                            else
+                                Interface.MAV.cs.GetType().GetField("rcoverridech" + i).SetValue(Interface.MAV.cs, pickchannel(i, JoyChannels[i].axis, JoyChannels[i].reverse, JoyChannels[i].expo));
                         }
                     }
 
@@ -1392,6 +1408,13 @@ namespace MissionPlanner.Joystick
             log.DebugFormat("{0} = {1} = {2}", channel, ans, state.X);
             return ans;
         }
+
+        #region MV04 zoom mod
+        
+
+
+
+        #endregion
 
         public virtual short getRawValueForChannel(int channel)
         {
